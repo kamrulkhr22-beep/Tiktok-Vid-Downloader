@@ -17,6 +17,32 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set app icon
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          cp "IMG-20261207-WA7219.jpg" app/src/main/res/drawable-nodpi/my_downloader_icon.jpg
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          path = "app/src/main/AndroidManifest.xml"
+          android = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", android)
+          ET.register_namespace("tools", "http://schemas.android.com/tools")
+          tree = ET.parse(path)
+          app = tree.getroot().find("application")
+          icon = "@drawable/my_downloader_icon"
+
+          for key in ("icon", "roundIcon"):
+              attr = f"{{{android}}}{key}"
+              app.set(attr, icon)
+              for tag in ("activity", "activity-alias"):
+                  for item in app.findall(tag):
+                      if attr in item.attrib:
+                          item.set(attr, icon)
+
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
+
       - name: Build Android APK
         run: bash ./gradlew :app:assembleGenericDebug -PnoSplits
 
